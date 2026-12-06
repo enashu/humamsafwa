@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>منصة محاضرات الأمن السيبراني - جامعة الصفوة</title>
+    <!-- تحميل خط القاهرة (Cairo) لدعم العربية بشكل عصري وأنيق -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        safwa: {
+                            maroon: '#7a1226',
+                            maroonDark: '#550918',
+                            gold: '#c8963e',
+                            goldLight: '#f6e7c6',
+                            cream: '#fbf8f3'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #fbf8f3;
+            color: #1e293b;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- شاشة التحميل الأولية -->
+    <div id="app-loader" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-safwa-cream text-safwa-maroon">
+        <div class="w-12 h-12 border-4 border-safwa-gold border-t-safwa-maroon rounded-full animate-spin mb-3"></div>
+        <p class="font-bold text-base">جاري تحميل منصة جامعة الصفوة...</p>
+    </div>
+
+    <!-- رسالة تنبيه غير مزعجة (Toast) -->
+    <div id="toast-container" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 z-50 flex flex-col gap-2 max-w-sm pointer-events-none no-print"></div>
+
+    <!-- شريط الرأس العلوي -->
+    <header class="bg-gradient-to-l from-safwa-maroon to-safwa-maroonDark text-white border-b-4 border-safwa-gold shadow-md no-print">
+        <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-safwa-gold/20 border border-safwa-gold flex items-center justify-center shrink-0">
+                    <i data-lucide="shield-check" class="w-6 h-6 text-safwa-goldLight"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold leading-tight">جامعة الصفوة — قسم هندسة تقنيات الأمن السيبراني</h1>
+                    <p class="text-xs text-safwa-goldLight">الكلية التقنية الهندسية | بوابة المحاضرات والجدول الدراسي</p>
+                </div>
+            </div>
+
+            <div id="user-header-bar" class="hidden flex items-center gap-2 sm:gap-3">
+                <div class="text-right hidden sm:block">
+                    <div id="header-user-name" class="text-sm font-bold"></div>
+                    <div id="header-user-role" class="text-[11px] text-safwa-goldLight"></div>
+                </div>
+                <button onclick="logoutUser()" class="px-3 py-2 rounded-xl bg-safwa-gold text-slate-950 font-bold text-xs sm:text-sm hover:brightness-95 transition flex items-center gap-1.5">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>خروج</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- شاشة تسجيل الدخول -->
+    <main id="login-view" class="hidden flex-1 flex items-center justify-center px-4 py-8">
+        <div class="w-full max-w-md bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-7">
+            <div class="text-center mb-6">
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold mb-2">
+                    تسجيل دخول الأعضاء والطلاب
+                </span>
+                <h2 class="text-xl font-extrabold text-safwa-maroon">مرحباً بك في بوابة القسم</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">أدخل اسم المستخدم وكلمة المرور الخاصة بك</p>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">اسم المستخدم (Username)</label>
+                    <input id="login-username" type="text" required placeholder="مثال: humam"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-safwa-maroon text-sm" />
+                </div>
+                <div>
+                    <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">كلمة المرور (Password)</label>
+                    <input id="login-password" type="password" required placeholder="••••••••"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-safwa-maroon text-sm" />
+                </div>
+                <p id="login-error" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl p-2.5"></p>
+                <button type="submit" class="w-full py-3 rounded-xl bg-safwa-maroon hover:bg-safwa-maroonDark text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>دخول إلى المنصة</span>
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- واجهة المنصة الرئيسية بعد الدخول -->
+    <main id="dashboard-view" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+        <!-- شريط التبويبات -->
+        <div class="flex flex-wrap gap-2 mb-6 no-print">
+            <button data-tab="tab-schedule" onclick="switchTab('tab-schedule')"
+                class="nav-tab px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-safwa-maroon text-white shadow-sm flex items-center gap-2">
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+                <span>الجدول الدراسي</span>
+            </button>
+            <button data-tab="tab-lectures" onclick="switchTab('tab-lectures')"
+                class="nav-tab px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 flex items-center gap-2">
+                <i data-lucide="folder-open" class="w-4 h-4"></i>
+                <span>المحاضرات والملفات</span>
+            </button>
+            <button data-tab="tab-profile" onclick="switchTab('tab-profile')"
+                class="nav-tab px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 flex items-center gap-2">
+                <i data-lucide="user-cog" class="w-4 h-4"></i>
+                <span>الملف الشخصي</span>
+            </button>
+            <button id="nav-admin-tab" data-tab="tab-admin" onclick="switchTab('tab-admin')"
+                class="nav-tab hidden px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 flex items-center gap-2">
+                <i data-lucide="shield" class="w-4 h-4"></i>
+                <span>إدارة الطلاب والصلاحيات</span>
+            </button>
+        </div>
+
+        <!-- تبويب 1: الجدول الدراسي -->
+        <section id="tab-schedule" class="space-y-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <div class="bg-gradient-to-l from-safwa-maroon to-safwa-maroonDark text-white rounded-2xl p-4 sm:p-5 text-center border-b-4 border-safwa-gold mb-5">
+                    <h2 id="sched-title" class="text-lg sm:text-xl font-extrabold">الجدول الدراسي الأسبوعي</h2>
+                    <p id="sched-subtitle" class="text-xs sm:text-sm text-safwa-goldLight font-bold mt-1">
+                        المرحلة الأولى — الدراسة المسائية | قسم هندسة تقنيات الأمن السيبراني
+                    </p>
+                </div>
+
+                <!-- أدوات اختيار المرحلة والدراسة وتعديل المدير -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="sched-stage-select" onchange="loadSelectedSchedule()"
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold bg-white">
+                            <option value="الأولى">المرحلة الأولى</option>
+                            <option value="الثانية">المرحلة الثانية</option>
+                            <option value="الثالثة">المرحلة الثالثة</option>
+                            <option value="الرابعة">المرحلة الرابعة</option>
+                        </select>
+                        <select id="sched-study-select" onchange="loadSelectedSchedule()"
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold bg-white">
+                            <option value="مسائي">الدراسة المسائية</option>
+                            <option value="صباحي">الدراسة الصباحية</option>
+                        </select>
+                        <button onclick="copyScheduleAsText()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>نسخ كتابةً</span>
+                        </button>
+                        <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>طباعة</span>
+                        </button>
+                    </div>
+
+                    <div id="admin-schedule-controls" class="hidden flex items-center gap-2">
+                        <button id="toggle-edit-sched-btn" onclick="toggleScheduleEditMode()"
+                            class="px-3.5 py-2 rounded-xl bg-safwa-gold text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 hover:brightness-95">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            <span id="admin-edit-sched-label">تعديل / تحديث هذا الجدول (المدير فقط)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="schedule-edit-actions" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 no-print">
+                    <span class="text-xs sm:text-sm font-bold text-amber-900">أنت الآن في وضع تعديل الجدول (متاح للمدير فقط)</span>
+                    <div class="flex gap-2">
+                        <button onclick="saveEditedSchedule()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700">حفظ الجدول</button>
+                        <button onclick="cancelScheduleEdit()" class="px-3.5 py-1.5 rounded-lg bg-slate-200 text-slate-800 font-bold text-xs hover:bg-slate-300">إلغاء</button>
+                    </div>
+                </div>
+
+                <!-- جدول عرض وتعديل المواد -->
+                <div class="overflow-x-auto">
+                    <table class="w-full border-separate border-spacing-1.5 min-w-[640px]">
+                        <thead id="schedule-thead"></thead>
+                        <tbody id="schedule-tbody"></tbody>
+                    </table>
+                </div>
+
+                <!-- ملاحظة الجدول ومفتاح الألوان -->
+                <div class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-bold">
+                    <div class="flex items-center gap-2 text-slate-800 flex-1 min-w-[220px]">
+                        <i data-lucide="info" class="w-4 h-4 text-safwa-maroon shrink-0"></i>
+                        <span id="sched-note-text">جميع قاعات النظري في البناية القديمة – الطابق الثالث.</span>
+                        <input id="sched-note-input" type="text" class="hidden w-full px-2.5 py-1 rounded-lg border border-amber-400 bg-white text-xs" />
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 border border-sky-200">نظري</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-pink-100 text-pink-800 border border-pink-200">عملي</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">فراغ / OFF</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- تبويب 2: المحاضرات والملفات -->
+        <section id="tab-lectures" class="hidden space-y-5">
+            <!-- صندوق رفع المحاضرات (يظهر للمدير والمسؤولين المخولين فقط) -->
+            <div id="upload-lecture-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <h3 class="text-base sm:text-lg font-extrabold text-safwa-maroon mb-3 flex items-center gap-2">
+                    <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                    <span>رفع محاضرة أو ملف أو صورة مباشرة</span>
+                </h3>
+                <form id="upload-lecture-form" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">عنوان المحاضرة أو الملف</label>
+                            <input id="lec-title" type="text" required placeholder="مثال: محاضرة 2 - أساسيات البرمجة"
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">اسم المادة الدراسية</label>
+                            <input id="lec-subject" type="text" required placeholder="مثال: أساسيات البرمجة"
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المرحلة</label>
+                            <select id="lec-stage" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="الأولى">الأولى</option>
+                                <option value="الثانية">الثانية</option>
+                                <option value="الثالثة">الثالثة</option>
+                                <option value="الرابعة">الرابعة</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">نوع الدراسة</label>
+                            <select id="lec-study-type" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="مسائي">مسائي</option>
+                                <option value="صباحي">صباحي</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اختر ملفاً (PDF, Excel, Word, صورة) أو التقط صورة مباشرة بالكاميرا</label>
+                        <input id="lec-file-input" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,image/*" capture="environment"
+                            onchange="handleFileSelection(event)"
+                            class="w-full text-xs sm:text-sm file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:font-bold file:bg-safwa-maroon file:text-white hover:file:bg-safwa-maroonDark cursor-pointer border border-slate-200 rounded-xl p-1.5" />
+                        <div id="selected-file-preview" class="hidden mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                            <span id="selected-file-name" class="font-bold text-slate-700 truncate"></span>
+                            <button type="button" onclick="clearSelectedFile()" class="text-red-600 font-bold hover:underline">إزالة</button>
+                        </div>
+                    </div>
+
+                    <button id="submit-lecture-btn" type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-safwa-maroon hover:bg-safwa-maroonDark text-white font-bold text-sm flex items-center gap-2 transition">
+                        <i data-lucide="upload" class="w-5 h-5"></i>
+                        <span>نشر المحاضرة للطلاب</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- قائمة المحاضرات والبحث -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="book-open" class="w-5 h-5 text-safwa-maroon"></i>
+                        <span>المحاضرات والملفات المرفوعة</span>
+                    </h3>
+                    <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                        <input id="search-lectures" type="text" oninput="renderLectures()" placeholder="ابحث باسم المادة أو المحاضرة..."
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm flex-1 sm:w-56" />
+                        <select id="filter-stage" onchange="renderLectures()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+                            <option value="ALL">كل المراحل</option>
+                            <option value="الأولى">الأولى</option>
+                            <option value="الثانية">الثانية</option>
+                            <option value="الثالثة">الثالثة</option>
+                            <option value="الرابعة">الرابعة</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="lectures-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- تبويب 3: الملف الشخصي -->
+        <section id="tab-profile" class="hidden">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 max-w-2xl">
+                <h3 class="text-base sm:text-lg font-extrabold text-safwa-maroon mb-4 flex items-center gap-2">
+                    <i data-lucide="id-card" class="w-5 h-5"></i>
+                    <span>تعديل الملف الشخصي</span>
+                </h3>
+                <form id="profile-form" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل</label>
+                            <input id="prof-fullname" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف</label>
+                            <input id="prof-phone" type="tel" placeholder="077xxxxxxxx" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
+                            <input id="prof-email" type="email" placeholder="name@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الجامعة</label>
+                            <input id="prof-university" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">القسم</label>
+                            <input id="prof-department" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المرحلة الدراسية</label>
+                            <select id="prof-stage" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="الأولى">الأولى</option>
+                                <option value="الثانية">الثانية</option>
+                                <option value="الثالثة">الثالثة</option>
+                                <option value="الرابعة">الرابعة</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">نوع الدراسة</label>
+                            <select id="prof-study-type" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="مسائي">مسائي</option>
+                                <option value="صباحي">صباحي</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-safwa-maroon hover:bg-safwa-maroonDark text-white font-bold text-sm flex items-center gap-2 transition">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>حفظ التعديلات</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- تبويب 4: إدارة الطلاب والصلاحيات (للمدير فقط) -->
+        <section id="tab-admin" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <h3 class="text-base sm:text-lg font-extrabold text-safwa-maroon mb-1 flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-5 h-5"></i>
+                    <span>إنشاء حساب طالب وتوليد كلمة مرور تلقائية</span>
+                </h3>
+                <p class="text-xs text-slate-500 mb-4">المدير فقط يحدد اليوزر ويولد النظام كلمة مرور عشوائية، ويحدد من هو مسؤول رفع المحاضرات والصور.</p>
+
+                <form id="create-student-form" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم (يختاره الطالب/المدير)</label>
+                            <input id="new-stu-username" type="text" required placeholder="مثال: mustafa_sec"
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل للطالب</label>
+                            <input id="new-stu-name" type="text" placeholder="مثال: مصطفى كريم"
+                                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المرحلة</label>
+                            <select id="new-stu-stage" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="الأولى">الأولى</option>
+                                <option value="الثانية">الثانية</option>
+                                <option value="الثالثة">الثالثة</option>
+                                <option value="الرابعة">الرابعة</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الدراسة</label>
+                            <select id="new-stu-study" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="مسائي">مسائي</option>
+                                <option value="صباحي">صباحي</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+                        <input id="new-stu-can-upload" type="checkbox" class="w-4 h-4 accent-safwa-maroon" />
+                        <span class="text-xs sm:text-sm font-bold text-slate-800">تعيينه كـ (مسؤول رفع ملفات وصور) — إذا لم يُحدد يكون للاطلاع فقط</span>
+                    </label>
+
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-safwa-maroon hover:bg-safwa-maroonDark text-white font-bold text-sm flex items-center gap-2 transition">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                        <span>إنشاء الحساب وتوليد كلمة المرور</span>
+                    </button>
+                </form>
+
+                <!-- صندوق عرض البيانات المولدة -->
+                <div id="generated-cred-box" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-xs sm:text-sm font-extrabold text-emerald-900">تم توليد بيانات الدخول بنجاح:</span>
+                        <button type="button" onclick="copyGeneratedCreds()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">نسخ البيانات</button>
+                    </div>
+                    <p class="text-xs sm:text-sm text-emerald-950 font-bold">
+                        اسم المستخدم: <span id="gen-user-display" class="font-mono bg-white px-2 py-0.5 rounded border"></span>
+                        &nbsp;|&nbsp;
+                        كلمة المرور: <span id="gen-pass-display" class="font-mono bg-white px-2 py-0.5 rounded border"></span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- جدول حسابات الطلاب -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-800 mb-3">الحسابات المسجلة وتحديد الصلاحيات</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse min-w-[600px] text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 border-b">
+                                <th class="p-2.5">اليوزر</th>
+                                <th class="p-2.5">الباسوورد</th>
+                                <th class="p-2.5">الاسم</th>
+                                <th class="p-2.5">الدور / الصلاحية</th>
+                                <th class="p-2.5">إجراءات المدير</th>
+                            </tr>
+                        </thead>
+                        <tbody id="students-table-body" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- نافذة معاينة الملف أو الصورة -->
+    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b pb-3 mb-4">
+                <h4 id="preview-modal-title" class="font-extrabold text-base text-safwa-maroon truncate"></h4>
+                <button onclick="closePreviewModal()" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="preview-modal-body" class="text-sm text-slate-700"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // إعدادات Firebase والبيئة المحلية
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'alsafwa-cyber-portal';
+
+        let db = null;
+        let auth = null;
+        let firebaseUser = null;
+        const LOCAL_DB_KEY = 'alsafwa_cyber_local_db_v1';
+        let useLocalFallback = false;
+
+        // حالة التطبيق العامة
+        let allAccounts = [];
+        let allLectures = [];
+        let allSchedules = {};
+        let currentUser = null;
+        let selectedFilePayload = null;
+        let lastGeneratedCreds = "";
+        let isEditingSchedule = false;
+
+        // الجدول الافتراضي للمرحلة الأولى - الدراسة المسائية
+        const DEFAULT_STAGE1_EVENING_SCHEDULE = {
+            key: 'الأولى_مسائي',
+            stage: 'الأولى',
+            studyType: 'مسائي',
+            timeSlots: ['13:30 - 15:00', '15:30 - 16:30', '17:30 - 19:30'],
+            rows: [
+                {
+                    day: 'السبت',
+                    slots: [
+                        { subject: 'أسس الهندسة الكهربائية', type: 'نظري' },
+                        { subject: 'أساسيات البرمجة', type: 'نظري' },
+                        { subject: 'فراغ', type: 'فراغ' }
+                    ]
+                },
+                {
+                    day: 'الأحد',
+                    slots: [
+                        { subject: 'OFF', type: 'فراغ' },
+                        { subject: 'OFF', type: 'فراغ' },
+                        { subject: 'OFF', type: 'فراغ' }
+                    ]
+                },
+                {
+                    day: 'الاثنين',
+                    slots: [
+                        { subject: 'الديمقراطية وحقوق الإنسان', type: 'نظري' },
+                        { subject: 'أسس الهندسة الكهربائية', type: 'عملي' },
+                        { subject: 'فراغ', type: 'فراغ' }
+                    ]
+                },
+                {
+                    day: 'الثلاثاء',
+                    slots: [
+                        { subject: 'الرسم الهندسي', type: 'عملي' },
+                        { subject: 'مقدمة في نظم المعلومات', type: 'نظري' },
+                        { subject: 'نظم المعلومات', type: 'عملي' }
+                    ]
+                },
+                {
+                    day: 'الأربعاء',
+                    slots: [
+                        { subject: 'أساسيات البرمجة', type: 'عملي' },
+                        { subject: 'الرياضيات 1', type: 'نظري' },
+                        { subject: 'فراغ', type: 'فراغ' }
+                    ]
+                }
+            ],
+            note: 'جميع قاعات النظري في البناية القديمة – الطابق الثالث.'
+        };
+
+        // دوال مساعدة للصلاحيات
+        function isAdminUser(user) {
+            return !!user && (user.role === 'admin' || user.username.toLowerCase() === 'humam');
+        }
+
+        function canUploadLectures(user) {
+            if (!user) return false;
+            return isAdminUser(user) || user.canUpload === true;
+        }
+
+        // توليد كلمة مرور عشوائية
+        function generateSystemPassword(length = 8) {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#';
+            let pass = 'SAF-';
+            for (let i = 0; i < length; i++) {
+                pass += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return pass;
+        }
+
+        // عرض إشعار للمستخدم
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold pointer-events-auto transition`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        };
+
+        // تهيئة البيانات الأولية
+        function seedInitialDataIfNeeded() {
+            if (allAccounts.length === 0) {
+                allAccounts = [
+                    {
+                        id: 'admin_humam',
+                        username: 'humam',
+                        password: 'enas@1122',
+                        role: 'admin',
+                        fullName: 'همام (مدير النظام)',
+                        university: 'جامعة الصفوة',
+                        department: 'هندسة تقنيات الأمن السيبراني',
+                        stage: 'الأولى',
+                        studyType: 'مسائي',
+                        phone: '',
+                        email: '',
+                        canUpload: true,
+                        createdAt: Date.now()
+                    }
+                ];
+            }
+
+            if (allLectures.length === 0) {
+                allLectures = [
+                    {
+                        id: 'sample_1',
+                        title: 'مقدمة في أمن الشبكات والجدران النارية (Firewalls)',
+                        subject: 'أمن الشبكات',
+                        stage: 'الثانية',
+                        studyType: 'صباحي',
+                        fileName: 'Network_Security_Lec1.pdf',
+                        fileCategory: 'pdf',
+                        fileType: 'application/pdf',
+                        fileData: '',
+                        isSample: true,
+                        sampleSummary: 'ملخص المحاضرة الأولى: شرح مفاهيم أمن المعلومات (CIA Triad)، أنواع الهجمات الشبكية، وآلية عمل الجدران النارية.',
+                        uploaderName: 'همام (مدير النظام)',
+                        uploaderUsername: 'humam',
+                        createdAt: Date.now() - 86400000
+                    }
+                ];
+            }
+
+            if (!allSchedules['الأولى_مسائي']) {
+                allSchedules['الأولى_مسائي'] = JSON.parse(JSON.stringify(DEFAULT_STAGE1_EVENING_SCHEDULE));
+            }
+        }
+
+        function saveLocalFallback() {
+            try {
+                localStorage.setItem(LOCAL_DB_KEY, JSON.stringify({
+                    accounts: allAccounts,
+                    lectures: allLectures,
+                    schedules: allSchedules
+                }));
+            } catch (e) {
+                console.warn('تعذر الحفظ في التخزين المحلي:', e);
+            }
+        }
+
+        function enableLocalMode() {
+            useLocalFallback = true;
+            try {
+                const saved = JSON.parse(localStorage.getItem(LOCAL_DB_KEY) || 'null');
+                if (saved) {
+                    allAccounts = Array.isArray(saved.accounts) ? saved.accounts : [];
+                    allLectures = Array.isArray(saved.lectures) ? saved.lectures : [];
+                    allSchedules = (saved.schedules && typeof saved.schedules === 'object') ? saved.schedules : {};
+                }
+            } catch (e) {
+                console.warn('خطأ في قراءة قاعدة البيانات المحلية:', e);
+            }
+            seedInitialDataIfNeeded();
+            saveLocalFallback();
+            document.getElementById('app-loader').classList.add('hidden');
+            if (!currentUser) {
+                document.getElementById('login-view').classList.remove('hidden');
+            }
+            renderStudentsTable();
+            renderLectures();
+            loadSelectedSchedule();
+        }
+
+        function setupRealtimeListeners() {
+            const accountsCol = collection(db, 'artifacts', appId, 'public', 'data', 'student_accounts');
+            const lecturesCol = collection(db, 'artifacts', appId, 'public', 'data', 'lectures');
+            const schedulesCol = collection(db, 'artifacts', appId, 'public', 'data', 'schedules');
+
+            onSnapshot(accountsCol, (snap) => {
+                allAccounts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                seedInitialDataIfNeeded();
+                if (currentUser) {
+                    const updatedMe = allAccounts.find(a => a.id === currentUser.id || a.username === currentUser.username);
+                    if (updatedMe) {
+                        currentUser = updatedMe;
+                        refreshUserUI();
+                    }
+                }
+                renderStudentsTable();
+            });
+
+            onSnapshot(lecturesCol, (snap) => {
+                allLectures = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                seedInitialDataIfNeeded();
+                renderLectures();
+            });
+
+            onSnapshot(schedulesCol, (snap) => {
+                const map = {};
+                snap.docs.forEach(d => {
+                    const data = d.data();
+                    map[data.key || d.id] = { id: d.id, ...data };
+                });
+                allSchedules = map;
+                seedInitialDataIfNeeded();
+                loadSelectedSchedule();
+            });
+
+            document.getElementById('app-loader').classList.add('hidden');
+            if (!currentUser) {
+                document.getElementById('login-view').classList.remove('hidden');
+            }
+        }
+
+        async function initApp() {
+            try {
+                if (!firebaseConfig || !firebaseConfig.apiKey) {
+                    enableLocalMode();
+                    return;
+                }
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                firebaseUser = auth.currentUser;
+                setupRealtimeListeners();
+            } catch (err) {
+                console.warn("الرجوع إلى التخزين المحلي في المتصفح:", err);
+                enableLocalMode();
+            }
+        }
+
+        // تسجيل الدخول والخروج
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const usernameInput = document.getElementById('login-username').value.trim();
+            const passwordInput = document.getElementById('login-password').value.trim();
+            const errEl = document.getElementById('login-error');
+
+            const account = allAccounts.find(
+                acc => acc.username.toLowerCase() === usernameInput.toLowerCase() && acc.password === passwordInput
+            );
+
+            if (!account) {
+                errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            currentUser = account;
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            document.getElementById('user-header-bar').classList.remove('hidden');
+            refreshUserUI();
+            loadSelectedSchedule();
+            renderLectures();
+            renderStudentsTable();
+            showToast(`أهلاً بك، ${currentUser.fullName || currentUser.username}`, 'success');
+        });
+
+        window.logoutUser = function() {
+            currentUser = null;
+            isEditingSchedule = false;
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('user-header-bar').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('login-form').reset();
+        };
+
+        function refreshUserUI() {
+            if (!currentUser) return;
+            const adminFlag = isAdminUser(currentUser);
+            const uploaderFlag = canUploadLectures(currentUser);
+
+            document.getElementById('header-user-name').textContent = currentUser.fullName || currentUser.username;
+            document.getElementById('header-user-role').textContent = adminFlag
+                ? 'مدير النظام'
+                : (uploaderFlag ? 'مسؤول رفع محاضرات وصور' : 'طالب — اطلاع فقط');
+
+            document.getElementById('nav-admin-tab').classList.toggle('hidden', !adminFlag);
+            document.getElementById('admin-schedule-controls').classList.toggle('hidden', !adminFlag);
+            document.getElementById('upload-lecture-card').classList.toggle('hidden', !uploaderFlag);
+
+            document.getElementById('prof-fullname').value = currentUser.fullName || '';
+            document.getElementById('prof-phone').value = currentUser.phone || '';
+            document.getElementById('prof-email').value = currentUser.email || '';
+            document.getElementById('prof-university').value = currentUser.university || 'جامعة الصفوة';
+            document.getElementById('prof-department').value = currentUser.department || 'هندسة تقنيات الأمن السيبراني';
+            document.getElementById('prof-stage').value = currentUser.stage || 'الأولى';
+            document.getElementById('prof-study-type').value = currentUser.studyType || 'مسائي';
+        }
+
+        // التنقل بين التبويبات
+        window.switchTab = function(tabId) {
+            document.querySelectorAll('section[id^="tab-"]').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                const active = btn.dataset.tab === tabId;
+                btn.classList.toggle('bg-safwa-maroon', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('bg-white', !active);
+                btn.classList.toggle('text-slate-700', !active);
+                btn.classList.toggle('border', !active);
+                btn.classList.toggle('border-slate-200', !active);
+            });
+            lucide.createIcons();
+        };
+
+        // إدارة الجدول الدراسي
+        function getCurrentScheduleData() {
+            const stage = document.getElementById('sched-stage-select').value;
+            const studyType = document.getElementById('sched-study-select').value;
+            const key = `${stage}_${studyType}`;
+            if (allSchedules[key]) return allSchedules[key];
+
+            const base = JSON.parse(JSON.stringify(DEFAULT_STAGE1_EVENING_SCHEDULE));
+            base.key = key;
+            base.stage = stage;
+            base.studyType = studyType;
+            return base;
+        }
+
+        function getSlotStyleClass(type) {
+            if (type === 'نظري') return 'bg-sky-100 text-sky-900 border border-sky-200';
+            if (type === 'عملي') return 'bg-pink-100 text-pink-900 border border-pink-200';
+            return 'bg-slate-100 text-slate-600 border border-slate-200';
+        }
+
+        window.loadSelectedSchedule = function() {
+            const sched = getCurrentScheduleData();
+            document.getElementById('sched-subtitle').textContent =
+                `المرحلة ${sched.stage} — الدراسة ${sched.studyType} | قسم هندسة تقنيات الأمن السيبراني`;
+
+            const noteTextEl = document.getElementById('sched-note-text');
+            const noteInputEl = document.getElementById('sched-note-input');
+            noteTextEl.textContent = sched.note || '';
+            noteInputEl.value = sched.note || '';
+            noteTextEl.classList.toggle('hidden', isEditingSchedule);
+            noteInputEl.classList.toggle('hidden', !isEditingSchedule);
+
+            const thead = document.getElementById('schedule-thead');
+            const tbody = document.getElementById('schedule-tbody');
+
+            let headHtml = '<tr><th class="p-3 rounded-xl bg-safwa-maroon text-white text-xs sm:text-sm">اليوم</th>';
+            sched.timeSlots.forEach((t, idx) => {
+                if (isEditingSchedule) {
+                    headHtml += `<th class="p-2 rounded-xl bg-safwa-maroon text-white">
+                        <input data-time-idx="${idx}" value="${t}" class="w-full px-2 py-1 rounded-lg text-slate-900 text-xs font-bold text-center" />
+                    </th>`;
+                } else {
+                    headHtml += `<th class="p-3 rounded-xl bg-safwa-maroon text-white text-xs sm:text-sm">${t}</th>`;
+                }
+            });
+            headHtml += '</tr>';
+            thead.innerHTML = headHtml;
+
+            tbody.innerHTML = sched.rows.map((row, rIdx) => {
+                let cellsHtml = `<td class="p-3 rounded-xl bg-safwa-maroon text-white font-extrabold text-center text-xs sm:text-sm">${row.day}</td>`;
+                row.slots.forEach((slot, cIdx) => {
+                    if (isEditingSchedule) {
+                        cellsHtml += `<td class="p-1.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                            <input data-row="${rIdx}" data-col="${cIdx}" value="${slot.subject}" class="w-full px-2 py-1 rounded border text-xs font-bold" />
+                            <select data-type-row="${rIdx}" data-type-col="${cIdx}" class="w-full px-1.5 py-1 rounded border text-xs bg-white">
+                                <option value="نظري" ${slot.type === 'نظري' ? 'selected' : ''}>نظري</option>
+                                <option value="عملي" ${slot.type === 'عملي' ? 'selected' : ''}>عملي</option>
+                                <option value="فراغ" ${slot.type === 'فراغ' ? 'selected' : ''}>فراغ / OFF</option>
+                            </select>
+                        </td>`;
+                    } else {
+                        const cls = getSlotStyleClass(slot.type);
+                        const subLabel = (slot.type === 'نظري' || slot.type === 'عملي')
+                            ? `<span class="block text-[11px] font-semibold mt-0.5 opacity-85">${slot.type}</span>`
+                            : '';
+                        cellsHtml += `<td><div class="p-3 rounded-xl text-center font-bold text-xs sm:text-sm ${cls}">${slot.subject}${subLabel}</div></td>`;
+                    }
+                });
+                return `<tr>${cellsHtml}</tr>`;
+            }).join('');
+        };
+
+        window.toggleScheduleEditMode = function() {
+            if (!isAdminUser(currentUser)) {
+                showToast('تعديل الجدول متاح للمدير فقط', 'error');
+                return;
+            }
+            isEditingSchedule = !isEditingSchedule;
+            document.getElementById('schedule-edit-actions').classList.toggle('hidden', !isEditingSchedule);
+            document.getElementById('admin-edit-sched-label').textContent = isEditingSchedule ? 'جاري التعديل...' : 'تعديل / تحديث هذا الجدول (المدير فقط)';
+            loadSelectedSchedule();
+        };
+
+        window.cancelScheduleEdit = function() {
+            isEditingSchedule = false;
+            document.getElementById('schedule-edit-actions').classList.add('hidden');
+            document.getElementById('admin-edit-sched-label').textContent = 'تعديل / تحديث هذا الجدول (المدير فقط)';
+            loadSelectedSchedule();
+        };
+
+        window.saveEditedSchedule = async function() {
+            if (!isAdminUser(currentUser)) {
+                showToast('صلاحية تعديل الجدول مقتصرة على المدير فقط', 'error');
+                return;
+            }
+            const currentSched = getCurrentScheduleData();
+            const updatedTimeSlots = [...document.querySelectorAll('[data-time-idx]')].map(inp => inp.value.trim() || 'وقت');
+            const updatedRows = currentSched.rows.map((r, rIdx) => ({
+                day: r.day,
+                slots: r.slots.map((_, cIdx) => {
+                    const subjInp = document.querySelector(`[data-row="${rIdx}"][data-col="${cIdx}"]`);
+                    const typeSel = document.querySelector(`[data-type-row="${rIdx}"][data-type-col="${cIdx}"]`);
+                    return {
+                        subject: subjInp ? subjInp.value.trim() || 'فراغ' : 'فراغ',
+                        type: typeSel ? typeSel.value : 'فراغ'
+                    };
+                })
+            }));
+
+            const payload = {
+                key: currentSched.key,
+                stage: currentSched.stage,
+                studyType: currentSched.studyType,
+                timeSlots: updatedTimeSlots,
+                rows: updatedRows,
+                note: document.getElementById('sched-note-input').value.trim(),
+                updatedAt: Date.now()
+            };
+
+            try {
+                if (useLocalFallback || !db) {
+                    allSchedules[currentSched.key] = { id: currentSched.key, ...payload };
+                    saveLocalFallback();
+                } else {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', currentSched.key), payload);
+                }
+                isEditingSchedule = false;
+                document.getElementById('schedule-edit-actions').classList.add('hidden');
+                document.getElementById('admin-edit-sched-label').textContent = 'تعديل / تحديث هذا الجدول (المدير فقط)';
+                loadSelectedSchedule();
+                showToast('تم حفظ الجدول الدراسي بنجاح!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء حفظ الجدول', 'error');
+            }
+        };
+
+        window.copyScheduleAsText = function() {
+            const sched = getCurrentScheduleData();
+            let text = `الجدول الدراسي الأسبوعي - جامعة الصفوة\nقسم هندسة تقنيات الأمن السيبراني\nالمرحلة ${sched.stage} - الدراسة ${sched.studyType}\n\n`;
+            sched.rows.forEach(r => {
+                text += `• ${r.day}:\n`;
+                r.slots.forEach((s, idx) => {
+                    const t = sched.timeSlots[idx] || '';
+                    const kind = (s.type === 'نظري' || s.type === 'عملي') ? ` (${s.type})` : '';
+                    text += `  - ${t}: ${s.subject}${kind}\n`;
+                });
+                text += '\n';
+            });
+            if (sched.note) text += `ملاحظة: ${sched.note}`;
+
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('تم نسخ الجدول كتابةً!', 'success');
+        };
+
+        // الملف الشخصي
+        document.getElementById('profile-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const updatedFields = {
+                fullName: document.getElementById('prof-fullname').value.trim(),
+                university: document.getElementById('prof-university').value.trim() || 'جامعة الصفوة',
+                department: document.getElementById('prof-department').value.trim() || 'هندسة تقنيات الأمن السيبراني',
+                stage: document.getElementById('prof-stage').value,
+                studyType: document.getElementById('prof-study-type').value,
+                phone: document.getElementById('prof-phone').value.trim(),
+                email: document.getElementById('prof-email').value.trim()
+            };
+
+            try {
+                if (useLocalFallback || !db || !firebaseUser) {
+                    Object.assign(currentUser, updatedFields);
+                    allAccounts = allAccounts.map(a => a.id === currentUser.id ? { ...a, ...updatedFields } : a);
+                    saveLocalFallback();
+                    refreshUserUI();
+                } else {
+                    const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'student_accounts', currentUser.id);
+                    await updateDoc(userDocRef, updatedFields);
+                }
+                showToast('تم حفظ بيانات الملف الشخصي بنجاح!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء حفظ البيانات', 'error');
+            }
+        });
+
+        // إدارة الطلاب بواسطة المدير
+        document.getElementById('create-student-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isAdminUser(currentUser)) {
+                showToast('إنشاء الحسابات متاح للمدير فقط', 'error');
+                return;
+            }
+
+            const rawUsername = document.getElementById('new-stu-username').value.trim().replace(/\s+/g, '_');
+            const stuName = document.getElementById('new-stu-name').value.trim() || rawUsername;
+            const stage = document.getElementById('new-stu-stage').value;
+            const studyType = document.getElementById('new-stu-study').value;
+            const canUpload = document.getElementById('new-stu-can-upload').checked;
+
+            if (!rawUsername) return;
+
+            const exists = allAccounts.some(a => a.username.toLowerCase() === rawUsername.toLowerCase());
+            if (exists) {
+                showToast('اسم المستخدم هذا مستخدم بالفعل، اختر اسماً آخر', 'error');
+                return;
+            }
+
+            const generatedPassword = generateSystemPassword(8);
+            const newAccountData = {
+                username: rawUsername,
+                password: generatedPassword,
+                role: 'student',
+                fullName: stuName,
+                university: 'جامعة الصفوة',
+                department: 'هندسة تقنيات الأمن السيبراني',
+                stage,
+                studyType,
+                phone: '',
+                email: '',
+                canUpload,
+                createdAt: Date.now()
+            };
+
+            try {
+                if (useLocalFallback || !db) {
+                    allAccounts.push({ id: `stu_${Date.now()}`, ...newAccountData });
+                    saveLocalFallback();
+                    renderStudentsTable();
+                } else {
+                    const accountsCol = collection(db, 'artifacts', appId, 'public', 'data', 'student_accounts');
+                    await addDoc(accountsCol, newAccountData);
+                }
+
+                document.getElementById('gen-user-display').textContent = rawUsername;
+                document.getElementById('gen-pass-display').textContent = generatedPassword;
+                document.getElementById('generated-cred-box').classList.remove('hidden');
+
+                lastGeneratedCreds = `منصة جامعة الصفوة - قسم هندسة تقنيات الأمن السيبراني\nاسم المستخدم: ${rawUsername}\nكلمة المرور: ${generatedPassword}`;
+
+                document.getElementById('new-stu-username').value = '';
+                document.getElementById('new-stu-name').value = '';
+                document.getElementById('new-stu-can-upload').checked = false;
+                showToast('تم إنشاء الحساب وتوليد كلمة المرور بنجاح', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('فشل إنشاء الحساب، حاول مرة أخرى', 'error');
+            }
+        });
+
+        window.copyGeneratedCreds = function() {
+            if (!lastGeneratedCreds) return;
+            const temp = document.createElement('textarea');
+            temp.value = lastGeneratedCreds;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('تم نسخ اسم المستخدم وكلمة المرور', 'success');
+        };
+
+        window.toggleStudentUploadPermission = async function(accountId, currentStatus) {
+            if (!isAdminUser(currentUser)) {
+                showToast('تحديد الصلاحيات متاح للمدير فقط', 'error');
+                return;
+            }
+            try {
+                if (useLocalFallback || !db) {
+                    allAccounts = allAccounts.map(a => a.id === accountId ? { ...a, canUpload: !currentStatus } : a);
+                    saveLocalFallback();
+                    renderStudentsTable();
+                } else {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'student_accounts', accountId);
+                    await updateDoc(docRef, { canUpload: !currentStatus });
+                }
+                showToast(!currentStatus ? 'تم تعيينه كـ (مسؤول رفع محاضرات وصور)' : 'تم إرجاعه إلى (طالب - اطلاع فقط)', 'info');
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر تحديث الصلاحية', 'error');
+            }
+        };
+
+        window.deleteStudentAccount = async function(accountId, username) {
+            if (!isAdminUser(currentUser)) {
+                showToast('حذف الحسابات متاح للمدير فقط', 'error');
+                return;
+            }
+            try {
+                if (useLocalFallback || !db) {
+                    allAccounts = allAccounts.filter(a => a.id !== accountId);
+                    saveLocalFallback();
+                    renderStudentsTable();
+                } else {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'student_accounts', accountId));
+                }
+                showToast(`تم حذف حساب (${username})`, 'info');
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر حذف الحساب', 'error');
+            }
+        };
+
+        function renderStudentsTable() {
+            const tbody = document.getElementById('students-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = allAccounts.map(acc => {
+                const isAdm = isAdminUser(acc);
+                const badge = isAdm
+                    ? '<span class="px-2 py-0.5 rounded-full bg-safwa-maroon text-white text-xs font-bold">مدير</span>'
+                    : (acc.canUpload
+                        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">مسؤول رفع</span>'
+                        : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">طالب (اطلاع)</span>');
+
+                const actions = isAdm
+                    ? '<span class="text-xs text-slate-400">حساب المدير الأساسي</span>'
+                    : `<div class="flex flex-wrap gap-1.5">
+                        <button onclick="toggleStudentUploadPermission('${acc.id}', ${!!acc.canUpload})" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-xs hover:bg-amber-200">
+                            ${acc.canUpload ? 'إلغاء الرفع' : 'منح صلاحية الرفع'}
+                        </button>
+                        <button onclick="deleteStudentAccount('${acc.id}', '${acc.username}')" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 font-bold text-xs hover:bg-red-200">
+                            حذف
+                        </button>
+                    </div>`;
+
+                return `<tr>
+                    <td class="p-2.5 font-mono font-bold">${acc.username}</td>
+                    <td class="p-2.5 font-mono">${acc.password}</td>
+                    <td class="p-2.5 font-bold">${acc.fullName || acc.username}</td>
+                    <td class="p-2.5">${badge}</td>
+                    <td class="p-2.5">${actions}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        // رفع وعرض المحاضرات والملفات والصور
+        window.handleFileSelection = function(event) {
+            const file = event.target.files[0];
+            if (!file) {
+                clearSelectedFile();
+                return;
+            }
+            const ext = file.name.split('.').pop().toLowerCase();
+            let category = 'file';
+            if (file.type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext)) {
+                category = 'image';
+            } else if (ext === 'pdf') {
+                category = 'pdf';
+            } else if (['xls', 'xlsx', 'csv'].includes(ext)) {
+                category = 'excel';
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                selectedFilePayload = {
+                    fileName: file.name,
+                    fileType: file.type || 'application/octet-stream',
+                    fileCategory: category,
+                    fileData: e.target.result
+                };
+                document.getElementById('selected-file-name').textContent = file.name;
+                document.getElementById('selected-file-preview').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.clearSelectedFile = function() {
+            selectedFilePayload = null;
+            const inp = document.getElementById('lec-file-input');
+            if (inp) inp.value = '';
+            document.getElementById('selected-file-preview').classList.add('hidden');
+            document.getElementById('selected-file-name').textContent = '';
+        };
+
+        document.getElementById('upload-lecture-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            if (!canUploadLectures(currentUser)) {
+                showToast('رفع الملفات والصور مخصص للمدير والمسؤولين المخوّلين فقط', 'error');
+                return;
+            }
+
+            if (!selectedFilePayload) {
+                showToast('يرجى اختيار ملف (PDF, Excel, صورة...) أو التقاط صورة بالكاميرا أولاً', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('submit-lecture-btn');
+            btn.disabled = true;
+
+            const newLectureData = {
+                title: document.getElementById('lec-title').value.trim(),
+                subject: document.getElementById('lec-subject').value.trim(),
+                stage: document.getElementById('lec-stage').value,
+                studyType: document.getElementById('lec-study-type').value,
+                fileName: selectedFilePayload.fileName,
+                fileType: selectedFilePayload.fileType,
+                fileCategory: selectedFilePayload.fileCategory,
+                fileData: selectedFilePayload.fileData,
+                uploaderName: currentUser.fullName || currentUser.username,
+                uploaderUsername: currentUser.username,
+                createdAt: Date.now()
+            };
+
+            try {
+                if (useLocalFallback || !db || !firebaseUser) {
+                    allLectures.unshift({ id: `lec_${Date.now()}`, ...newLectureData });
+                    saveLocalFallback();
+                    renderLectures();
+                } else {
+                    const lecturesCol = collection(db, 'artifacts', appId, 'public', 'data', 'lectures');
+                    await addDoc(lecturesCol, newLectureData);
+                }
+
+                document.getElementById('lec-title').value = '';
+                document.getElementById('lec-subject').value = '';
+                clearSelectedFile();
+                showToast('تم رفع المحاضرة ونشرها بنجاح!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء رفع الملف. تأكد من حجم الملف.', 'error');
+            } finally {
+                btn.disabled = false;
+                lucide.createIcons();
+            }
+        });
+
+        window.renderLectures = function() {
+            const grid = document.getElementById('lectures-grid');
+            if (!grid) return;
+
+            const query = (document.getElementById('search-lectures')?.value || '').trim().toLowerCase();
+            const stageFilter = document.getElementById('filter-stage')?.value || 'ALL';
+
+            const filtered = allLectures.filter(lec => {
+                const matchStage = stageFilter === 'ALL' || lec.stage === stageFilter;
+                const matchQuery = !query ||
+                    (lec.title && lec.title.toLowerCase().includes(query)) ||
+                    (lec.subject && lec.subject.toLowerCase().includes(query));
+                return matchStage && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<p class="text-xs sm:text-sm text-slate-500 col-span-full py-6 text-center">لا توجد محاضرات مطابقة للبحث حالياً.</p>';
+                return;
+            }
+
+            grid.innerHTML = filtered.map(lec => {
+                const canDelete = currentUser && (isAdminUser(currentUser) || (lec.uploaderUsername === currentUser.username && canUploadLectures(currentUser)));
+                const deleteBtn = canDelete
+                    ? `<button onclick="deleteLecture('${lec.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>حذف</span>
+                    </button>`
+                    : '';
+
+                const previewBtn = lec.fileData
+                    ? `<button onclick="previewLecture('${lec.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">معاينة</button>`
+                    : '';
+
+                const downloadBtn = lec.fileData
+                    ? `<a href="${lec.fileData}" download="${lec.fileName || 'lecture'}" class="px-3 py-1.5 rounded-lg bg-safwa-maroon hover:bg-safwa-maroonDark text-white text-xs font-bold">تحميل</a>`
+                    : '';
+
+                return `<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex flex-wrap gap-1.5 mb-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">${lec.subject || 'مادة'}</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-xs font-bold">${lec.stage || ''} - ${lec.studyType || ''}</span>
+                        </div>
+                        <h4 class="font-extrabold text-sm sm:text-base text-slate-900">${lec.title}</h4>
+                        ${lec.sampleSummary ? `<p class="text-xs text-slate-600 mt-1">${lec.sampleSummary}</p>` : ''}
+                        <p class="text-[11px] text-slate-500 mt-2">بواسطة: ${lec.uploaderName || lec.uploaderUsername} • ${lec.fileName || ''}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200/80">
+                        ${previewBtn}
+                        ${downloadBtn}
+                        ${deleteBtn}
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        };
+
+        window.previewLecture = function(lectureId) {
+            const lec = allLectures.find(l => l.id === lectureId);
+            if (!lec || !lec.fileData) return;
+
+            document.getElementById('preview-modal-title').textContent = lec.title;
+            const body = document.getElementById('preview-modal-body');
+
+            if (lec.fileCategory === 'image') {
+                body.innerHTML = `<img src="${lec.fileData}" alt="${lec.title}" class="w-full max-h-[65vh] object-contain rounded-xl mx-auto" />`;
+            } else if (lec.fileCategory === 'pdf') {
+                body.innerHTML = `<iframe src="${lec.fileData}" class="w-full h-[65vh] rounded-xl border"></iframe>`;
+            } else {
+                body.innerHTML = `<div class="text-center py-8 space-y-3">
+                    <p class="font-bold">الملف: ${lec.fileName}</p>
+                    <a href="${lec.fileData}" download="${lec.fileName}" class="inline-block px-4 py-2 rounded-xl bg-safwa-maroon text-white font-bold text-xs">تحميل الملف لفتحه</a>
+                </div>`;
+            }
+            document.getElementById('preview-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closePreviewModal = function() {
+            document.getElementById('preview-modal').classList.add('hidden');
+            document.getElementById('preview-modal-body').innerHTML = '';
+        };
+
+        window.deleteLecture = async function(lectureId) {
+            if (!currentUser) return;
+            const lec = allLectures.find(l => l.id === lectureId);
+            const allowed = isAdminUser(currentUser) || (lec && lec.uploaderUsername === currentUser.username && canUploadLectures(currentUser));
+            if (!allowed) {
+                showToast('ليس لديك صلاحية حذف هذه المحاضرة', 'error');
+                return;
+            }
+            try {
+                if (useLocalFallback || !db) {
+                    allLectures = allLectures.filter(l => l.id !== lectureId);
+                    saveLocalFallback();
+                    renderLectures();
+                } else {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lectures', lectureId));
+                }
+                showToast('تم حذف المحاضرة', 'info');
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر حذف المحاضرة', 'error');
+            }
+        };
+
+        // تشغيل التطبيق عند تحميل الصفحة
+        if (!window.__appBootstrapped) {
+            window.__appBootstrapped = true;
+            window.addEventListener('DOMContentLoaded', () => {
+                lucide.createIcons();
+                initApp();
+            });
+        }
+    </script>
+</body>
+</html>
